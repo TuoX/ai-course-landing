@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <title>自媒体 AI 工作台实战课</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090909;
+      --surface: #10100f;
+      --surface-2: #161512;
+      --paper: #eee8dc;
+      --muted: #8f8a80;
+      --gold: #c9a657;
+      --gold-light: #ead18d;
+      --line: rgba(234, 209, 141, .2);
+      --safe-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 48% 8%, rgba(153, 120, 49, .12), transparent 29rem),
+        var(--bg);
+      color: var(--paper);
+      font-family: "Noto Sans SC", sans-serif;
+      font-weight: 300;
+      letter-spacing: 0;
+      overflow-x: hidden;
+    }
+    main,
+    .progress,
+    .nav {
+      position: relative;
+      z-index: 2;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: .22;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E");
+    }
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .ambient::before,
+    .ambient::after {
+      content: "";
+      position: absolute;
+      width: 72vw;
+      height: 72vw;
+      min-width: 320px;
+      min-height: 320px;
+      max-width: 760px;
+      max-height: 760px;
+      border-radius: 50%;
+      filter: blur(58px);
+      opacity: .24;
+      will-change: transform;
+    }
+    .ambient::before {
+      top: -25%;
+      left: -28%;
+      background: radial-gradient(circle, rgba(216,177,88,.88), rgba(132,91,27,.3) 35%, transparent 68%);
+      animation: drift-one 13s ease-in-out infinite alternate;
+    }
+    .ambient::after {
+      right: -42%;
+      bottom: -18%;
+      background: radial-gradient(circle, rgba(166,116,35,.76), rgba(98,68,22,.25) 38%, transparent 68%);
+      animation: drift-two 17s ease-in-out infinite alternate;
+    }
+    .pointer-glow {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(234,199,114,.16), transparent 67%);
+      filter: blur(12px);
+      transform: translate3d(calc(var(--pointer-x, 50vw) - 95px), calc(var(--pointer-y, 50vh) - 95px), 0);
+      transition: opacity .6s ease;
+      pointer-events: none;
+      will-change: transform;
+    }
+    .pointer-glow.on { opacity: 1; }
+    .touch-ripple {
+      position: fixed;
+      z-index: 3;
+      width: 18px;
+      height: 18px;
+      border: 1px solid rgba(234,209,141,.52);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      animation: touch-ripple 1.05s cubic-bezier(.2,.7,.2,1) forwards;
+    }
+    #particles {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      opacity: .82;
+      pointer-events: none;
+    }
+    button, a { font: inherit; }
+    .progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 50;
+      width: 100%;
+      height: 2px;
+      background: rgba(255,255,255,.04);
+    }
+    .progress span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, #7f642d, var(--gold-light));
+      box-shadow: 0 0 14px rgba(234,209,141,.35);
+    }
+    .nav {
+      position: fixed;
+      right: 13px;
+      top: 50%;
+      z-index: 30;
+      display: grid;
+      gap: 9px;
+      transform: translateY(-50%);
+    }
+    .nav a {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #58564f;
+      transition: transform .35s ease, background .35s ease, box-shadow .35s ease;
+    }
+    .nav a.active {
+      background: var(--gold-light);
+      transform: scale(1.65);
+      box-shadow: 0 0 12px rgba(234,209,141,.55);
+    }
+    .section {
+      position: relative;
+      min-height: 100svh;
+      padding: 88px 30px 96px;
+      display: flex;
+      align-items: center;
+      border: 0;
+      background: transparent;
+    }
+    .inner { width: min(100%, 720px); margin: 0 auto; }
+    .eyebrow {
+      margin: 0 0 22px;
+      color: var(--gold);
+      font: 500 10px/1.4 "IBM Plex Mono", monospace;
+      letter-spacing: 2.4px;
+      text-transform: uppercase;
+    }
+    h1, h2, blockquote {
+      margin: 0;
+      font-family: "Noto Serif SC", serif;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+    h1 { font-size: clamp(42px, 12vw, 72px); line-height: 1.16; }
+    h2 { font-size: clamp(31px, 8.5vw, 54px); line-height: 1.22; }
+    .sans-display {
+      font-family: "Noto Sans SC", sans-serif;
+      font-weight: 900;
+      line-height: 1.08;
+    }
+    .gold { color: var(--gold-light); }
+    .lead {
+      width: min(100%, 20em);
+      margin: 26px 0 0;
+      color: #a9a49a;
+      font-size: 16px;
+      line-height: 1.85;
+    }
+    .rule {
+      width: 44px;
+      height: 1px;
+      margin: 27px 0;
+      background: var(--gold);
+    }
+    .hero {
+      text-align: center;
+      justify-content: center;
+    }
+    .hero .inner { max-width: 650px; }
+    .hero .eyebrow { margin-bottom: 28px; }
+    .closing-brand {
+      display: block;
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 18px;
+      object-fit: contain;
+      opacity: .62;
+      filter: sepia(.26) saturate(.75) drop-shadow(0 0 16px rgba(234,209,141,.1));
+    }
+    .hero .lead { margin-left: auto; margin-right: auto; }
+    .hero .rule { margin-left: auto; margin-right: auto; }
+    .hero-agent {
+      font-family: "Noto Sans SC", sans-serif;
+      font-weight: 900;
+      color: var(--gold-light);
+    }
+    .hero-meta {
+      margin-top: 42px;
+      color: #6f6b63;
+      font: 400 12px/1.7 "Noto Sans SC", sans-serif;
+    }
+    .hero-actions {
+      display: grid;
+      gap: 10px;
+      width: min(100%, 360px);
+      margin: 34px auto 0;
+    }
+    .hero-link {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 18px;
+      border: 1px solid rgba(234,209,141,.34);
+      color: var(--paper);
+      text-decoration: none;
+      font-size: 14px;
+      line-height: 1.5;
+      background: rgba(201,166,87,.035);
+      transition: border-color .3s ease, background .3s ease, color .3s ease, transform .3s ease;
+    }
+    .hero-link.primary {
+      border-color: var(--gold);
+      background: var(--gold);
+      color: #11100d;
+      font-weight: 600;
+    }
+    .hero-link:active { transform: scale(.985); }
+    .scroll-hint {
+      position: absolute;
+      bottom: 28px;
+      left: 50%;
+      color: #5d5a54;
+      font: 400 9px/1 "IBM Plex Mono", monospace;
+      letter-spacing: 1px;
+      transform: translateX(-50%);
+    }
+    .scroll-hint::after {
+      content: "";
+      display: block;
+      width: 1px;
+      height: 24px;
+      margin: 9px auto 0;
+      background: linear-gradient(var(--gold), transparent);
+      animation: breathe 1.8s ease-in-out infinite;
+    }
+    .statement blockquote {
+      font-size: clamp(35px, 9vw, 58px);
+      line-height: 1.35;
+    }
+    .statement blockquote em {
+      color: var(--gold-light);
+      font-style: normal;
+    }
+    .modes,
+    .principles { align-items: flex-start; }
+    .modes .inner,
+    .principles .inner { padding-top: 3vh; }
+    .mode-list {
+      margin-top: 34px;
+      display: grid;
+      gap: 32px;
+    }
+    .mode-item {
+      position: relative;
+      width: min(100%, 340px);
+      padding: 20px 18px 22px;
+      border: 1px solid rgba(234,209,141,.22);
+      background: linear-gradient(125deg, rgba(201,166,87,.065), rgba(255,255,255,.012));
+    }
+    .stage-progress {
+      position: fixed;
+      z-index: 22;
+      top: 18px;
+      left: 50%;
+      width: min(calc(100vw - 50px), 420px);
+      padding: 9px 12px 10px;
+      opacity: 0;
+      border: 1px solid rgba(234,209,141,.16);
+      background: rgba(9,9,9,.78);
+      backdrop-filter: blur(12px);
+      transform: translate(-50%, -8px);
+      transition: opacity .35s ease, transform .35s ease;
+      pointer-events: none;
+    }
+    .stage-progress.visible { opacity: 1; transform: translate(-50%, 0); }
+    .stage-progress-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      color: #777168;
+      font: 500 8px/1 "IBM Plex Mono", monospace;
+      letter-spacing: 1.2px;
+    }
+    .stage-progress-head b { color: var(--gold-light); font-weight: 500; }
+    .stage-segments {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .stage-segments i {
+      height: 3px;
+      background: #302e29;
+      transition: background .35s ease, box-shadow .35s ease, transform .35s ease;
+    }
+    .stage-segments i.active {
+      background: var(--gold-light);
+      box-shadow: 0 0 9px rgba(234,209,141,.38);
+      transform: scaleY(1.5);
+    }
+    .mode-item .num {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      color: var(--gold);
+      font: 500 11px/1.7 "IBM Plex Mono", monospace;
+      opacity: .82;
+    }
+    .mode-item h3,
+    .principle-card h3 {
+      margin: 0;
+      color: var(--paper);
+      font-family: "Noto Sans SC", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .mode-item p,
+    .principle-card p {
+      width: min(100%, 20em);
+      margin: 9px 0 0;
+      color: #969188;
+      font-size: 15px;
+      line-height: 1.85;
+    }
+    .destination {
+      margin-top: 38px;
+      padding: 0 5px;
+      text-align: center;
+    }
+    .destination small {
+      color: var(--gold);
+      font: 500 9px/1.5 "IBM Plex Mono", monospace;
+      letter-spacing: 1.4px;
+    }
+    .destination p {
+      width: min(100%, 20em);
+      margin: 11px auto 0;
+      color: var(--paper);
+      font-family: "Noto Sans SC", sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.7;
+    }
+    .destination-lead,
+    .destination-result {
+      display: block;
+    }
+    .destination-lead {
+      margin-bottom: 5px;
+      color: #aaa49a;
+      font-size: 15px;
+      font-weight: 500;
+    }
+    .destination-result {
+      white-space: nowrap;
+      font-size: clamp(14px, 3.8vw, 17px);
+    }
+    .principle-grid {
+      display: grid;
+      gap: 27px;
+      margin-top: 42px;
+      padding: 5px 4px 10px;
+    }
+    .principle-card {
+      position: relative;
+      width: min(100%, 326px);
+      min-height: 204px;
+      padding: 35px 24px 26px;
+      border: 1px solid rgba(234,209,141,.2);
+      border-radius: 3px;
+      background: linear-gradient(135deg, rgba(255,255,255,.025), rgba(201,166,87,.018));
+      backdrop-filter: blur(2px);
+      box-shadow:
+        3px 4px 0 rgba(137,104,40,.09),
+        0 16px 34px rgba(0,0,0,.12);
+      transform-origin: 50% 8%;
+    }
+    .principle-card:nth-child(even) {
+      margin-left: auto;
+      background: linear-gradient(145deg, rgba(201,166,87,.022), rgba(255,255,255,.018));
+    }
+    .principle-card::before,
+    .principle-card::after { content: none; }
+    .principle-card h3 {
+      margin: 0;
+      max-width: 15em;
+      font-size: 20px;
+      line-height: 1.45;
+    }
+    .principle-card p { margin-top: 16px; }
+    .principle-grid.stagger.visible > .principle-card:nth-child(1) { transform: rotate(-1.1deg); }
+    .principle-grid.stagger.visible > .principle-card:nth-child(2) { transform: rotate(.8deg); }
+    .principle-grid.stagger.visible > .principle-card:nth-child(3) { transform: rotate(.6deg); }
+    .principle-grid.stagger.visible > .principle-card:nth-child(4) { transform: rotate(-.7deg); }
+    .list {
+      position: relative;
+      display: grid;
+      gap: 0;
+      margin-top: 35px;
+      padding-left: 6px;
+    }
+    .list::before {
+      content: "";
+      position: absolute;
+      top: 18px;
+      bottom: 18px;
+      left: 22px;
+      width: 1px;
+      background: linear-gradient(var(--gold-light), rgba(234,209,141,.12));
+    }
+    .list-item {
+      position: relative;
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 18px;
+      padding: 17px 0 26px;
+    }
+    .list-item strong {
+      position: relative;
+      z-index: 1;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(234,209,141,.46);
+      border-radius: 50%;
+      background: var(--bg);
+      color: var(--gold);
+      font: 500 10px/1 "IBM Plex Mono", monospace;
+      box-shadow: 0 0 16px rgba(201,166,87,.08);
+    }
+    .list-item span {
+      color: #bab5ab;
+      font-size: 15px;
+      line-height: 1.8;
+    }
+    .list-item h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .list-item p {
+      width: min(100%, 20em);
+      margin: 7px 0 0;
+      color: #9d988f;
+      font-size: 15px;
+      line-height: 1.8;
+    }
+    .outcome {
+      margin-top: 38px;
+      padding: 23px 20px 24px;
+      border-top: 1px solid var(--gold);
+      border-bottom: 1px solid var(--line);
+      background: rgba(201,166,87,.045);
+    }
+    .outcome small {
+      color: var(--gold);
+      font: 500 9px/1.4 "IBM Plex Mono", monospace;
+      letter-spacing: 1.6px;
+    }
+    .outcome p {
+      margin: 13px 0 0;
+      font-family: "Noto Sans SC", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.7;
+    }
+    .chapters { align-items: flex-start; }
+    .chapters .inner { padding-top: 8vh; }
+    .chapters h2 { font-size: clamp(29px, 7.5vw, 48px); line-height: 1.16; }
+    .chapter-list {
+      margin-top: 34px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    details {
+      overflow: hidden;
+      min-height: 148px;
+      border: 1px solid rgba(234,209,141,.18);
+      background: rgba(255,255,255,.012);
+      transition: background-color .45s ease, border-color .45s ease, transform .35s ease;
+    }
+    details:nth-child(3n+1) { background: rgba(201,166,87,.055); }
+    details[open] {
+      border-color: rgba(234,209,141,.44);
+      background: linear-gradient(130deg, rgba(201,166,87,.1), rgba(255,255,255,.012));
+    }
+    summary {
+      min-height: 148px;
+      display: grid;
+      grid-template-columns: 1fr 16px;
+      grid-template-rows: auto 1fr;
+      align-items: start;
+      gap: 8px;
+      padding: 17px 15px;
+      cursor: pointer;
+      list-style: none;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary .num {
+      grid-column: 1;
+      color: var(--gold);
+      font: 500 10px/1 "IBM Plex Mono", monospace;
+    }
+    summary .title {
+      grid-column: 1;
+      align-self: end;
+      font-family: "Noto Sans SC", sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    summary .plus {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+      position: relative;
+      width: 16px;
+      height: 16px;
+      transition: transform .35s cubic-bezier(.22,1,.36,1);
+    }
+    summary .plus::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 3px;
+      width: 7px;
+      height: 7px;
+      border-top: 1px solid var(--gold);
+      border-right: 1px solid var(--gold);
+      transform: rotate(45deg);
+    }
+    summary .plus::after {
+      content: "";
+      position: absolute;
+      top: 8px;
+      left: 1px;
+      width: 10px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+    details[open] .plus { transform: rotate(90deg); }
+    details p {
+      width: min(100%, 20em);
+      margin: 0;
+      color: #918d85;
+      font-size: 15px;
+      line-height: 1.85;
+    }
+    .detail-body {
+      display: none;
+    }
+    .detail-body-inner { padding: 0 18px 23px 58px; }
+    .course-closing {
+      margin-top: 38px;
+      padding-top: 28px;
+      border-top: 1px solid var(--gold);
+      text-align: center;
+    }
+    .course-closing small {
+      color: var(--gold);
+      font: 500 9px/1.5 "IBM Plex Mono", monospace;
+      letter-spacing: 1.5px;
+    }
+    .course-closing p {
+      width: max-content;
+      max-width: 100%;
+      margin: 13px auto 0;
+      color: var(--paper);
+      font-size: clamp(11px, 3vw, 14px);
+      font-weight: 400;
+      line-height: 1.95;
+    }
+    .course-closing p span { display: block; white-space: nowrap; }
+    .final { text-align: center; }
+    .price {
+      margin: 32px 0 0;
+      color: var(--gold-light);
+      font: 400 54px/1 "DM Serif Display", serif;
+    }
+    .price small { font: 400 13px/1 "Noto Sans SC", sans-serif; color: #827d74; }
+    .cta {
+      margin-top: 30px;
+      min-width: 180px;
+      min-height: 48px;
+      padding: 0 26px;
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      background: var(--gold);
+      color: #12110e;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 0 0 rgba(201,166,87,0);
+      transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
+    }
+    .cta:active { transform: scale(.98); }
+    .cta:hover { background: var(--gold-light); box-shadow: 0 0 26px rgba(201,166,87,.18); }
+    .reveal {
+      opacity: 0;
+      filter: blur(12px);
+      transform: translateY(24px);
+      transition:
+        opacity .9s cubic-bezier(.22,1,.36,1),
+        filter 1.1s cubic-bezier(.22,1,.36,1),
+        transform .9s cubic-bezier(.22,1,.36,1);
+    }
+    .reveal.visible { opacity: 1; filter: blur(0); transform: translateY(0); }
+    .stagger > * {
+      opacity: 0;
+      filter: blur(7px);
+      transform: translateY(16px);
+      transition: opacity .7s ease, filter .8s ease, transform .7s ease;
+    }
+    .stagger.visible > * { opacity: 1; filter: blur(0); transform: translateY(0); }
+    .stagger.visible > *:nth-child(2) { transition-delay: .1s; }
+    .stagger.visible > *:nth-child(3) { transition-delay: .2s; }
+    .stagger.visible > *:nth-child(4) { transition-delay: .3s; }
+    .stagger.visible > *:nth-child(5) { transition-delay: .4s; }
+    dialog {
+      width: min(88vw, 390px);
+      padding: 0;
+      border: 1px solid rgba(234,209,141,.28);
+      background: #11110f;
+      color: var(--paper);
+      box-shadow: 0 28px 90px rgba(0,0,0,.7);
+    }
+    dialog::backdrop { background: rgba(0,0,0,.74); backdrop-filter: blur(8px); }
+    .modal-content { padding: 28px 25px; }
+    .modal-content h3 { margin: 0; font: 500 25px/1.4 "Noto Serif SC",serif; }
+    .modal-content p { margin: 14px 0 0; color:#969188; font-size:15px; line-height:1.85; }
+    .modal-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:25px; }
+    .modal-actions button {
+      min-height: 42px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--paper);
+      cursor: pointer;
+    }
+    .modal-actions .primary { background: var(--gold); border-color:var(--gold); color:#111; font-weight:600; }
+#chapter-modal {
+  width: min(86vw, 360px);
+  outline: none;
+  border: 1px solid rgba(234,209,141,.4);
+  background:
+    linear-gradient(145deg, rgba(201,166,87,.11), transparent 45%),
+    rgba(14,14,12,.96);
+  box-shadow: 0 30px 100px rgba(0,0,0,.76), 0 0 40px rgba(201,166,87,.08);
+}
+#chapter-modal[open] { animation: modal-rise .54s cubic-bezier(.22,1,.36,1) both; }
+#chapter-modal[open]::backdrop { animation: modal-backdrop-in .38s ease-out both; }
+.chapter-modal-content {
+  position:relative;
+  padding:31px 27px 30px;
+  overflow:hidden;
+}
+.chapter-modal-content::before {
+  content:"";
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  height:1px;
+  background:linear-gradient(90deg, transparent, rgba(234,209,141,.85), transparent);
+  transform:scaleX(0);
+  transform-origin:center;
+  animation:modal-line-in .72s .16s cubic-bezier(.22,1,.36,1) forwards;
+}
+    .chapter-modal-number {
+      color:var(--gold);
+      font:500 10px/1 "IBM Plex Mono",monospace;
+      letter-spacing:1.6px;
+    }
+    .chapter-modal-title {
+      width:min(100%,12em);
+      margin:16px 0 0;
+      font-size:24px;
+      line-height:1.4;
+      font-weight:700;
+    }
+    .chapter-modal-copy {
+      width:min(100%,20em);
+      margin:17px 0 0;
+      color:#aaa59b;
+      font-size:15px;
+      line-height:1.9;
+    }
+.chapter-modal-close {
+  position:absolute;
+  top:18px;
+  right:18px;
+      width:32px;
+      height:32px;
+      border:0;
+      background:transparent;
+      color:var(--gold-light);
+  font-size:23px;
+  line-height:1;
+  cursor:pointer;
+  outline:none;
+  appearance:none;
+  -webkit-appearance:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.chapter-modal-close:focus { outline:none; }
+.chapter-modal-close:focus-visible {
+  outline:1px solid rgba(234,209,141,.45);
+  outline-offset:4px;
+  border-radius:50%;
+}
+@keyframes modal-rise {
+  from { opacity:0; transform:translateY(34px) scale(.93); filter:blur(5px); }
+  to { opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
+}
+@keyframes modal-backdrop-in {
+  from { background:rgba(0,0,0,0); backdrop-filter:blur(0); }
+  to { background:rgba(0,0,0,.74); backdrop-filter:blur(8px); }
+}
+@keyframes modal-line-in {
+  to { transform:scaleX(1); }
+}
+    @keyframes breathe { 0%,100% { opacity:.35; transform:scaleY(.65); } 50% { opacity:1; transform:scaleY(1); } }
+    @keyframes drift-one {
+      from { transform: translate3d(-5%, -4%, 0) scale(.92); }
+      to { transform: translate3d(42%, 31%, 0) scale(1.14); }
+    }
+    @keyframes drift-two {
+      from { transform: translate3d(4%, 5%, 0) scale(1.08); }
+      to { transform: translate3d(-38%, -26%, 0) scale(.88); }
+    }
+    @keyframes touch-ripple {
+      from { width: 18px; height: 18px; opacity: .7; }
+      to { width: 150px; height: 150px; opacity: 0; }
+    }
+    @media (min-width: 800px) {
+      .section { padding-left: 10vw; padding-right: 10vw; }
+      .closing-brand { width: 66px; height: 66px; }
+      .nav { right: 26px; }
+      .principle-grid { grid-template-columns: 1fr 1fr; }
+      .principle-card:nth-child(even) { margin-left: 0; }
+      .chapters .inner { padding-top: 0; }
+    }
+    @media (max-width: 430px) {
+      .section { padding-left: 25px; padding-right: 25px; }
+      .modes .inner { padding-left: 4px; }
+      .stage-progress { width: calc(100vw - 42px); }
+      .principles > .inner > .lead {
+        width: max-content;
+        max-width: 100%;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      #result > .inner > .lead { font-size: 14px; line-height: 1.85; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+      .reveal, .stagger > * { opacity: 1; filter: none; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="pointer-glow" aria-hidden="true"></div>
+  <canvas id="particles" aria-hidden="true"></canvas>
+  <div class="progress" aria-hidden="true"><span></span></div>
+  <div class="stage-progress" aria-hidden="true">
+    <div class="stage-progress-head"><span>CONTENT MODE</span><b>01 / 05</b></div>
+    <div class="stage-segments"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <nav class="nav" aria-label="页面章节">
+    <a href="#hero" aria-label="课程封面"></a>
+    <a href="#modes" aria-label="内容生产阶段"></a>
+    <a href="#principles" aria-label="为什么需要系统"></a>
+    <a href="#result" aria-label="课程最终成果"></a>
+    <a href="#chapters" aria-label="课程结构"></a>
+    <a href="#join" aria-label="报名"></a>
+  </nav>
+
+  <main>
+    <section class="section hero" id="hero">
+      <div class="inner reveal">
+        <p class="eyebrow">SUPER AI BRAIN / 超级 AI 大脑</p>
+        <h1>自媒体<br><span class="hero-agent">Agent 工作台</span><br>实战课</h1>
+        <div class="rule"></div>
+        <p class="lead">当 AI 从问答工具升级为 Agent，<br>一个人的内容产能，可以接近一个团队。</p>
+        <p class="hero-meta">这才是个人商业化的奇异点。</p>
+        <div class="hero-actions">
+          <a class="hero-link" href="#modes">你的内容生产，还停在哪一种方式？</a>
+          <a class="hero-link primary" href="#result">看看课程最终搭出什么</a>
+        </div>
+      </div>
+      <div class="scroll-hint">向下滑动</div>
+    </section>
+
+    <section class="section modes" id="modes">
+      <div class="inner">
+        <p class="eyebrow reveal">01 · WHERE ARE YOU NOW?</p>
+        <h2 class="reveal sans-display">你的内容生产，<br>还停在哪一种方式？</h2>
+        <div class="mode-list stagger">
+          <article class="mode-item" data-stage="1"><span class="num">01</span><div><h3>靠灵感创作</h3><p>选题、写稿、发布全靠临时状态。一旦没灵感，内容就停。</p></div></article>
+          <article class="mode-item" data-stage="2"><span class="num">02</span><div><h3>AI 临时帮忙</h3><p>用 AI 起标题、改文案、想选题。每次都要重新解释自己，结果也越来越像别人。</p></div></article>
+          <article class="mode-item" data-stage="3"><span class="num">03</span><div><h3>资料开始沉淀</h3><p>个人文案、对标素材和平台数据被集中保存。AI 开始有依据地判断，而不是凭空生成。</p></div></article>
+          <article class="mode-item" data-stage="4"><span class="num">04</span><div><h3>Agent 进入流程</h3><p>选题、文案、发布前预测和发布后复盘被串成一条流程。AI 不再只回答问题，而是持续推进工作。</p></div></article>
+          <article class="mode-item" data-stage="5"><span class="num">05</span><div><h3>一个人的内容团队</h3><p>多个 Skill 分工协作，系统知道当前卡点和下一步。每次发布的数据都会进入下一轮创作。</p></div></article>
+        </div>
+        <div class="destination reveal"><small>COURSE DESTINATION</small><p><span class="destination-lead">课程带你达成：</span><span class="destination-result">一个能持续运行的个人内容 Agent 工作台。</span></p></div>
+      </div>
+    </section>
+
+    <section class="section principles" id="principles">
+      <div class="inner">
+        <p class="eyebrow reveal">02 · WHY A SYSTEM?</p>
+        <h2 class="reveal sans-display">大多数人用 AI，<br>是在生产更多内容。</h2>
+        <p class="lead reveal">你真正需要的，是建立一套会进化的内容系统。</p>
+        <div class="principle-grid stagger">
+          <article class="principle-card"><h3>对话不会积累，系统才会</h3><p>聊天框关掉，之前的判断就散了。个人文案、对标、选题和复盘只有进入同一个项目，AI 才能持续理解你。</p></article>
+          <article class="principle-card"><h3>内容不是写出来的，是判断出来的</h3><p>AI 可以生成很多文字。真正决定结果的，是选什么题、相信什么判断、删掉什么废话，以及为什么值得发布。</p></article>
+          <article class="principle-card"><h3>发布不是终点，数据才是下一条的起点</h3><p>没有发布前预测，复盘就会变成事后解释。让每次数据回到系统，下一条才不是重新猜。</p></article>
+          <article class="principle-card"><h3>一个人的上限，取决于有没有系统</h3><p>你不需要同时成为选题研究员、文案编辑、数据分析师和项目经理。Agent 可以补齐这些岗位，让一个人接近一支内容团队。</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="result">
+      <div class="inner">
+        <p class="eyebrow reveal">03 · WHAT YOU WILL BUILD</p>
+        <h2 class="reveal sans-display">课程最终<br>帮你搭出什么？</h2>
+        <p class="lead reveal">不是一个用完即走的聊天框，而是一套能读取你的资料、理解你的表达、推进创作流程，并根据真实数据持续校准的个人内容 Agent 工作台。</p>
+        <div class="list stagger">
+          <div class="list-item"><strong>01</strong><div><h3>理解你</h3><p>读取你的文案、经历、观点与表达偏好。</p></div></div>
+          <div class="list-item"><strong>02</strong><div><h3>理解市场</h3><p>拆解别人的选题和结构，但不复制别人的答案。</p></div></div>
+          <div class="list-item"><strong>03</strong><div><h3>推进创作</h3><p>从选题、结构、写作到评分与发布前判断。</p></div></div>
+          <div class="list-item"><strong>04</strong><div><h3>从结果中学习</h3><p>记录发布结果、完成复盘，并校准下一条内容。</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section chapters" id="chapters">
+      <div class="inner">
+        <p class="eyebrow reveal">04 · COURSE MAP</p>
+        <h2 class="reveal sans-display">从零散使用 AI，<br>到拥有个人内容 Agent</h2>
+        <div class="chapter-list stagger">
+          <details><summary><span class="num">01</span><span class="title">看懂真正的 Agent</span><span class="plus"></span></summary><div class="detail-body"><div class="detail-body-inner"><p>告别零散聊天，理解 AI 如何从临时工具变成长期协作者。</p></div></div></details>
+          <details><summary><span class="num">02</span><span class="title">启动个人<br>内容工作台</span><span class="plus"></span></summary><div class="detail-body"><div class="detail-body-inner"><p>让散落的资料、想法和任务进入同一个创作系统。</p></div></div></details>
+          <details><summary><span class="num">03</span><span class="title">让 AI 逐渐理解你</span><span class="plus"></span></summary><div class="detail-body"><div class="detail-body-inner"><p>让内容保留你的经历、判断和表达，而不是生成通用答案。</p></div></div></details>
+          <details><summary><span class="num">04</span><span class="title">建立稳定的<br>选题来源</span><span class="plus"></span></summary><div class="detail-body"><div class="detail-body-inner"><p>不再完全依赖灵感，从个人积累、市场反馈和真实需求中持续找到选题。</p></div></div></details>
+          <details><summary><span class="num">05</span><span class="title">跑通个人化<br>创作流程</span><span class="plus"></span></summary><div class="detail-body"><div class="detail-body-inner"><p>把一个想法推进成能表达、能拍摄、能发布的完整内容。</p></div></div></details>
+          <details><summary><span class="num">06</span><span class="title">建立发布前判断</span><span class="plus"></span></summary><div class="detail-body"><div class="detail-body-inner"><p>在结果出现前识别内容的优势、风险和可能表现。</p></div></div></details>
+          <details><summary><span class="num">07</span><span class="title">让真实数据<br>进入系统</span><span class="plus"></span></summary><div class="detail-body"><div class="detail-body-inner"><p>不靠感觉复盘，让每次发布都成为下一条内容的依据。</p></div></div></details>
+          <details><summary><span class="num">08</span><span class="title">固化你的专属 Agent</span><span class="plus"></span></summary><div class="detail-body"><div class="detail-body-inner"><p>把有效步骤沉淀下来，形成一套能持续使用和迭代的个人系统。</p></div></div></details>
+        </div>
+        <div class="course-closing reveal"><small>WHAT YOU TAKE AWAY</small><p><span>最后带走的不是一组提示词，</span><span>也不是几个容易过时的工具，而是一套属于你、理解你，</span><span>并能继续生长的个人内容 Agent 工作台。</span></p></div>
+      </div>
+    </section>
+
+    <section class="section final" id="join">
+      <div class="inner reveal">
+        <img class="closing-brand" src="assets/qishi-logo.png" alt="起势">
+        <p class="eyebrow">Ready?</p>
+        <h2>开始建立<br>你的 <span class="gold">AI 内容工作台</span></h2>
+        <p class="lead">课程详情仍在完善中。本页当前用于确认视觉、动效与阅读节奏。</p>
+        <div class="price"><small>¥</small> 998</div>
+        <button class="cta" type="button" id="open-modal">查看报名方式</button>
+      </div>
+    </section>
+  </main>
+
+<dialog id="chapter-modal" tabindex="-1">
+    <div class="chapter-modal-content">
+      <button class="chapter-modal-close" type="button" aria-label="关闭">×</button>
+      <div class="chapter-modal-number"></div>
+      <h3 class="chapter-modal-title"></h3>
+      <p class="chapter-modal-copy"></p>
+    </div>
+  </dialog>
+
+  <dialog id="enroll-modal">
+    <div class="modal-content">
+      <p class="eyebrow">COURSE ENROLLMENT</p>
+      <h3>报名入口稍后接入</h3>
+      <p>最终页面可以连接小红书店铺、微信咨询页或你的正式购买链接。</p>
+      <div class="modal-actions">
+        <button type="button" id="close-modal">返回页面</button>
+        <button type="button" class="primary">我感兴趣</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const progress = document.querySelector(".progress span");
+    const sections = [...document.querySelectorAll(".section")];
+    const dots = [...document.querySelectorAll(".nav a")];
+    const stageProgress = document.querySelector(".stage-progress");
+    const stageReadout = document.querySelector(".stage-progress-head b");
+    const stageSegments = [...document.querySelectorAll(".stage-segments i")];
+    const stageItems = [...document.querySelectorAll(".mode-item[data-stage]")];
+    const revealTargets = document.querySelectorAll(".reveal, .stagger");
+    const modal = document.querySelector("#enroll-modal");
+    const chapterModal = document.querySelector("#chapter-modal");
+
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add("visible");
+      });
+    }, { threshold: .18 });
+    revealTargets.forEach(element => revealObserver.observe(element));
+
+    const sectionObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const index = sections.indexOf(entry.target);
+        dots.forEach((dot, dotIndex) => dot.classList.toggle("active", dotIndex === index));
+      });
+    }, { threshold: .52 });
+    sections.forEach(section => sectionObserver.observe(section));
+
+    const updateProgress = () => {
+      const available = document.documentElement.scrollHeight - innerHeight;
+      const percent = available > 0 ? (scrollY / available) * 100 : 0;
+      progress.style.width = `${Math.min(100, Math.max(0, percent))}%`;
+
+      const stageSection = document.querySelector("#modes");
+      const stageStart = stageSection.offsetTop;
+      const stageEnd = stageStart + stageSection.offsetHeight;
+      const stageIsVisible = scrollY + innerHeight * .6 >= stageStart && scrollY + innerHeight * .4 <= stageEnd;
+      stageProgress.classList.toggle("visible", stageIsVisible);
+      let activeStage = 1;
+      stageItems.forEach((item, index) => {
+        if (item.getBoundingClientRect().top <= innerHeight * .55) activeStage = index + 1;
+      });
+      stageReadout.textContent = `${String(activeStage).padStart(2, "0")} / 05`;
+      stageSegments.forEach((segment, index) => segment.classList.toggle("active", index < activeStage));
+      stageItems.forEach((item, index) => {
+        item.classList.toggle("is-passed", index < activeStage);
+      });
+    };
+    addEventListener("scroll", updateProgress, { passive: true });
+    updateProgress();
+
+    document.querySelector("#open-modal").addEventListener("click", () => modal.showModal());
+    document.querySelector("#close-modal").addEventListener("click", () => modal.close());
+    modal.addEventListener("click", event => {
+      if (event.target === modal) modal.close();
+    });
+
+    const pointerGlow = document.querySelector(".pointer-glow");
+    let touchGlowTimer;
+    let touchOrigin;
+    let lastRippleAt = 0;
+    const updatePointer = event => {
+      const point = event.touches?.[0] || event;
+      document.documentElement.style.setProperty("--pointer-x", `${point.clientX}px`);
+      document.documentElement.style.setProperty("--pointer-y", `${point.clientY}px`);
+      pointerGlow.classList.add("on");
+    };
+    addEventListener("pointermove", updatePointer, { passive: true });
+    addEventListener("touchstart", event => {
+      clearTimeout(touchGlowTimer);
+      const point = event.touches[0];
+      touchOrigin = { x: point.clientX, y: point.clientY };
+      updatePointer(event);
+    }, { passive: true });
+    addEventListener("touchmove", event => {
+      clearTimeout(touchGlowTimer);
+      updatePointer(event);
+    }, { passive: true });
+    addEventListener("touchend", event => {
+      touchGlowTimer = setTimeout(() => pointerGlow.classList.remove("on"), 320);
+      const point = event.changedTouches[0];
+      const moved = touchOrigin ? Math.hypot(point.clientX - touchOrigin.x, point.clientY - touchOrigin.y) : 99;
+      const now = Date.now();
+      if (moved < 10 && now - lastRippleAt > 900) {
+        const ripple = document.createElement("i");
+        ripple.className = "touch-ripple";
+        ripple.style.left = `${point.clientX}px`;
+        ripple.style.top = `${point.clientY}px`;
+        document.body.append(ripple);
+        ripple.addEventListener("animationend", () => ripple.remove());
+        lastRippleAt = now;
+      }
+      touchOrigin = null;
+    }, { passive: true });
+    addEventListener("touchcancel", () => pointerGlow.classList.remove("on"), { passive: true });
+    addEventListener("pointerleave", () => pointerGlow.classList.remove("on"));
+
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reducedMotion) {
+      const canvas = document.querySelector("#particles");
+      const context = canvas.getContext("2d");
+      let particles = [];
+      let frame;
+      const resizeCanvas = () => {
+        const ratio = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = innerWidth * ratio;
+        canvas.height = innerHeight * ratio;
+        canvas.style.width = `${innerWidth}px`;
+        canvas.style.height = `${innerHeight}px`;
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        particles = Array.from({ length: Math.min(50, Math.ceil(innerWidth / 8)) }, (_, index) => ({
+          x: Math.random() * innerWidth,
+          y: Math.random() * innerHeight,
+          radius: index % 8 === 0 ? Math.random() * 2 + 2 : Math.random() * 1.35 + .65,
+          speed: Math.random() * .035 + .008,
+          alpha: Math.random() * .5 + .2,
+          phase: Math.random() * Math.PI * 2,
+          twinkle: Math.random() * .0015 + .00055,
+          drift: (Math.random() - .5) * .018
+        }));
+      };
+      const drawParticles = (time = 0) => {
+        context.clearRect(0, 0, innerWidth, innerHeight);
+        particles.forEach(particle => {
+          particle.y -= particle.speed;
+          particle.x += particle.drift;
+          if (particle.y < -3) {
+            particle.y = innerHeight + 3;
+            particle.x = Math.random() * innerWidth;
+          }
+          if (particle.x < -3) particle.x = innerWidth + 3;
+          if (particle.x > innerWidth + 3) particle.x = -3;
+          const pulse = .48 + .52 * Math.abs(Math.sin(time * particle.twinkle + particle.phase));
+          const alpha = particle.alpha * pulse;
+          context.beginPath();
+          context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+          context.fillStyle = `rgba(248,231,181,${alpha})`;
+          context.fill();
+        });
+        frame = requestAnimationFrame(drawParticles);
+      };
+      resizeCanvas();
+      drawParticles();
+      addEventListener("resize", resizeCanvas, { passive: true });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) cancelAnimationFrame(frame);
+        else drawParticles();
+      });
+    }
+
+    const detailsItems = [...document.querySelectorAll("#chapters details")];
+    detailsItems.forEach(detail => {
+      detail.querySelector("summary").addEventListener("click", event => {
+        event.preventDefault();
+        chapterModal.querySelector(".chapter-modal-number").textContent =
+          `CHAPTER · ${detail.querySelector(".num").textContent.trim()}`;
+        chapterModal.querySelector(".chapter-modal-title").textContent =
+          detail.querySelector(".title").innerText.replace(/\n/g, "");
+    chapterModal.querySelector(".chapter-modal-copy").textContent =
+      detail.querySelector(".detail-body p").textContent.trim();
+    chapterModal.showModal();
+    requestAnimationFrame(() => chapterModal.focus({ preventScroll: true }));
+  });
+});
+    chapterModal.querySelector(".chapter-modal-close").addEventListener("click", () => chapterModal.close());
+    chapterModal.addEventListener("click", event => {
+      if (event.target === chapterModal) chapterModal.close();
+    });
+  </script>
+</body>
+</html>
